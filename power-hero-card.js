@@ -6,7 +6,7 @@
  * ca starea să se vadă fără să citești cifra.
  */
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const TONURI = {
   ok:      { rgb: [ 74, 168, 118] },
@@ -188,8 +188,14 @@ class PowerHeroCard extends HTMLElement {
         .problema ha-icon { --mdc-icon-size: 15px; }
 
         .stats {
+          position: relative;
           display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
           gap: 8px; margin-top: 74px;
+          padding: 8px 10px; margin-left: -10px; margin-right: -10px;
+          border-radius: 10px;
+          /* cifrele stau peste grafic; fara acest strat, zonele dense le inghit */
+          background: color-mix(in srgb, var(--card-background-color) 78%, transparent);
+          backdrop-filter: blur(3px);
         }
         .stat { min-width: 0; cursor: pointer; }
         .sv {
@@ -322,9 +328,29 @@ class PowerHeroCard extends HTMLElement {
     this._stats();
   }
 
+  /* Un senzor de putere raporteaza des si neregulat. Desenat punct cu punct,
+     graficul devine o masa zimtata. Il grupez in intervale egale de timp si
+     iau media pe interval, ca linia sa ramana citibila. */
+  _netezeste(pts, tinta = 90) {
+    if (pts.length <= tinta) return pts;
+    const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+    const dt = Math.max(1, t1 - t0) / tinta;
+    const cos = [];
+    let idx = 0;
+    for (let i = 0; i < tinta; i++) {
+      const pana = t0 + (i + 1) * dt;
+      let suma = 0, n = 0;
+      while (idx < pts.length && pts[idx].t < pana) { suma += pts[idx].v; n++; idx++; }
+      if (n) cos.push({ t: t0 + (i + 0.5) * dt, v: suma / n });
+    }
+    const ultim = pts[pts.length - 1];
+    if (!cos.length || cos[cos.length - 1].t < ultim.t) cos.push(ultim);
+    return cos;
+  }
+
   _deseneaza() {
     const el = this._el;
-    const pts = this._istoric;
+    const pts = this._netezeste(this._istoric);
     if (!el || !el.svg) return;
     if (pts.length < 2) {
       el.arie.setAttribute('d', '');
