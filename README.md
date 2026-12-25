@@ -3,6 +3,8 @@
 Card compact de consum pentru Home Assistant. Valoarea curentă stă peste un grafic
 construit din istoricul real al entității.
 
+![Captură a cardului, cu date demonstrative](screenshot.png)
+
 ## Ce face
 
 Graficul nu e decorativ. Cardul cere istoricul entității din recorder, pentru
